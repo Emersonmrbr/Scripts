@@ -27,7 +27,7 @@ orientação).
 ## Phase 1: Setup
 
 - [X] T001 Medir e anotar a linha de base de `src/windows/Windhawk/mac-island-doc/mod.wh.cpp` (linhas, bytes, `@version 3.4.0`) num novo `src/windows/Windhawk/mac-island-doc/README.md`, seção "Footprint" (R7)
-- [ ] T002 Compilar o MOD sem alterações no Windhawk 1.7.3 e registrar o resultado em `src/windows/Windhawk/mac-island-doc/README.md` (confirma que a base compila antes de qualquer acréscimo, SC-001)
+- [X] T002 Compilar o MOD sem alterações no Windhawk 1.7.3 e registrar o resultado em `src/windows/Windhawk/mac-island-doc/README.md` (confirma que a base compila antes de qualquer acréscimo, SC-001)
 - [ ] T003 [P] Capturar telas de referência do bubble Wi-Fi / network da 3.4.0 (sem a USB e com um cabo) e guardar em `src/windows/Windhawk/mac-island-doc/baseline/` para a regressão de SC-006
 
 ---
@@ -61,7 +61,7 @@ atuam na placa selecionada.
 - [X] T014b [US1] Registrar `Wh_Log` ao refazer a lista (quantidade e placa selecionada) e ao trocar de placa pelo header, em src/windows/Windhawk/mac-island-doc/mod.wh.cpp (FR-012)
 - [X] T015 [US1] Conferir que as ações de rede (scan, conectar, desconectar, esquecer, senha) usam `m_wifiInterface` e que o liga/desliga continua global em src/windows/Windhawk/mac-island-doc/mod.wh.cpp ([data-model.md](data-model.md) Seleção Wi-Fi `m_wifiInterface`; FR-004)
 - [X] T016 [US1] Compilar no Windhawk 1.7.3, anotar o novo tamanho em `src/windows/Windhawk/mac-island-doc/README.md` e, se estourar o limite, guardar o diff da etapa (plano B) (SC-001, R7)
-- [ ] T017 [US1] Executar [quickstart.md](quickstart.md) Etapa 1 cenários 1–10 com AX201 + TP-Link e registrar o resultado em `specs/001-multi-adapter-network-bubble/quickstart.md` (SC-002, SC-003, SC-007, FR-010)
+- [X] T017 [US1] Executar [quickstart.md](quickstart.md) Etapa 1 cenários 1–10 com AX201 + TP-Link e registrar o resultado em `specs/001-multi-adapter-network-bubble/quickstart.md` (SC-002, SC-003, SC-007, FR-010)
 
 **Checkpoint**: US1 entregue; commit isolado "Wi-Fi" (FR-011).
 
@@ -99,16 +99,16 @@ atuam na placa selecionada.
 
 **Independent Test**: [quickstart.md](quickstart.md) Etapa 2 cenário 2.
 
-- [ ] T024 [US3] Na máquina de referência, conferir que nenhum vEthernet, Tailscale, VPN, Bridge ou Bluetooth PAN aparece nas placas Wi-Fi nem nos cabos e registrar em `specs/001-multi-adapter-network-bubble/quickstart.md` (SC-005, FR-008)
+- [X] T024 [US3] Na máquina de referência, conferir que nenhum vEthernet, Tailscale, VPN, Bridge ou Bluetooth PAN aparece nas placas Wi-Fi nem nos cabos e registrar em `specs/001-multi-adapter-network-bubble/quickstart.md` (SC-005, FR-008)
 
 ---
 
 ## Phase 7: Polish & Cross-Cutting
 
 - [ ] T025 Repetir a regressão de T018 com a etapa 2 aplicada e registrar em `specs/001-multi-adapter-network-bubble/quickstart.md` (SC-006)
-- [ ] T026 [P] Completar `src/windows/Windhawk/mac-island-doc/README.md`: propósito do fork, base 3.4.0, como compilar/testar no Windhawk, tamanho por etapa, link para o spec (Princípio I)
-- [ ] T027 [P] Preparar o diff upstream por etapa (Wi-Fi e cabos separados) em `src/windows/Windhawk/mac-island-doc/patches/` para anexar à issue em `ramensoftware/windhawk-mods`
-- [ ] T028 Revisar comentários e identificadores novos em en-US e textos via `Tr()` em src/windows/Windhawk/mac-island-doc/mod.wh.cpp (Princípio VII)
+- [X] T026 [P] Completar `src/windows/Windhawk/mac-island-doc/README.md`: propósito do fork, base 3.4.0, como compilar/testar no Windhawk, tamanho por etapa, link para o spec (Princípio I)
+- [X] T027 [P] Preparar o diff upstream por etapa (Wi-Fi e cabos separados) em `src/windows/Windhawk/mac-island-doc/patches/` para anexar à issue em `ramensoftware/windhawk-mods`
+- [X] T028 Revisar comentários e identificadores novos em en-US e textos via `Tr()` em src/windows/Windhawk/mac-island-doc/mod.wh.cpp (Princípio VII)
 
 ---
 

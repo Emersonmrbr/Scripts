@@ -1,0 +1,280 @@
+diff --git a/mac-island-dock.wh.cpp b/mac-island-dock.wh.cpp
+index 07a8576..5b355f2 100644
+--- a/mac-island-dock.wh.cpp
++++ b/mac-island-dock.wh.cpp
+@@ -71927,8 +71927,18 @@ struct WlanConnectionEvent {
+     DWORD code;
+     DWORD reason;
+     std::wstring profile;
++    // The adapter it happened on.
++    GUID iface;
+ };
+ 
++// A GUID's first bytes, enough to tell the Wi-Fi adapters apart in a
++// message's lParam.
++LPARAM GuidKey(const GUID& guid) {
++    LPARAM key = 0;
++    memcpy(&key, &guid, sizeof(key));
++    return key;
++}
++
+ // Wi-Fi events, on a system thread: passed on to the control center.
+ void WINAPI WlanNotificationCallback(PWLAN_NOTIFICATION_DATA data,
+                                      PVOID context) {
+@@ -71946,14 +71956,16 @@ void WINAPI WlanNotificationCallback(PWLAN_NOTIFICATION_DATA data,
+             data->NotificationCode, connection->wlanReasonCode,
+             std::wstring(connection->strProfileName,
+                          wcsnlen(connection->strProfileName,
+-                                 WLAN_MAX_NAME_LENGTH))};
++                                 WLAN_MAX_NAME_LENGTH)),
++            data->InterfaceGuid};
+         if (!PostMessage((HWND)context, WM_APP_WLAN_CONNECTION, 0,
+                          (LPARAM)event)) {
+             delete event;
+         }
+         return;
+     }
+-    PostMessage((HWND)context, WM_APP_WLAN, data->NotificationCode, 0);
++    PostMessage((HWND)context, WM_APP_WLAN, data->NotificationCode,
++                GuidKey(data->InterfaceGuid));
+ }
+ 
+ std::wstring EscapeXml(const std::wstring& text) {
+@@ -72458,6 +72470,7 @@ class ControlPanel : public Panel {
+         Forget,        // "Forget" on a saved network (index).
+         WifiConnect,   // "Connect" on a network (index).
+         WifiLocation,  // The list's line without the location access.
++        WifiAdapter,   // The Wi-Fi list's title, with several adapters.
+         BluetoothRow,  // A Bluetooth device (index).
+         PasswordField,
+         ShowPassword,
+@@ -73137,6 +73150,18 @@ class ControlPanel : public Panel {
+     HANDLE m_wlan = nullptr;
+     GUID m_wifiInterface{};
+     bool m_hasWifi = false;
++    // The Wi-Fi adapters (with several, the list's title switches between
++    // them), and the one picked there this session.
++    struct WifiAdapter {
++        GUID guid;
++        std::wstring name;
++        bool connected;
++    };
++    std::vector<WifiAdapter> m_wifiAdapters;
++    GUID m_wifiChosen{};
++    bool m_wifiHasChoice = false;
++    void RefreshWifiAdapters();
++    D2D1_RECT_F WifiTitle() const;
+     std::vector<WifiNetwork> m_networks;
+     // Joining a network with a password.
+     WifiNetwork m_joining;
+@@ -111841,17 +111866,82 @@ void ControlPanel::StartWifi() {
+         m_wlan = nullptr;
+         return;
+     }
++    RefreshWifiAdapters();
++    WlanRegisterNotification(m_wlan, WLAN_NOTIFICATION_SOURCE_ACM, TRUE,
++                             WlanNotificationCallback, m_hwnd, nullptr,
++                             nullptr);
++}
++
++// The Wi-Fi adapters, each named as Windows names its connection (its
++// description without one), and the one the list works on: the one picked
++// this session while it's there, else a connected one, else the first. (The
++// state comes with the list: no query that counts as a location use.)
++void ControlPanel::RefreshWifiAdapters() {
++    const GUID before = m_wifiInterface;
++    m_wifiAdapters.clear();
+     PWLAN_INTERFACE_INFO_LIST interfaces = nullptr;
+-    if (WlanEnumInterfaces(m_wlan, nullptr, &interfaces) == ERROR_SUCCESS) {
+-        if (interfaces->dwNumberOfItems > 0) {
+-            m_wifiInterface = interfaces->InterfaceInfo[0].InterfaceGuid;
+-            m_hasWifi = true;
++    if (m_wlan &&
++        WlanEnumInterfaces(m_wlan, nullptr, &interfaces) == ERROR_SUCCESS) {
++        PMIB_IF_TABLE2 table = nullptr;
++        if (GetIfTable2(&table) != NO_ERROR) {
++            table = nullptr;
++        }
++        for (DWORD i = 0; i < interfaces->dwNumberOfItems; i++) {
++            const WLAN_INTERFACE_INFO& info = interfaces->InterfaceInfo[i];
++            WifiAdapter adapter{info.InterfaceGuid,
++                                info.strInterfaceDescription,
++                                info.isState == wlan_interface_state_connected};
++            for (ULONG j = 0; table && j < table->NumEntries; j++) {
++                const MIB_IF_ROW2& row = table->Table[j];
++                if (row.InterfaceGuid == info.InterfaceGuid && *row.Alias) {
++                    adapter.name = row.Alias;
++                    break;
++                }
++            }
++            m_wifiAdapters.push_back(std::move(adapter));
++        }
++        if (table) {
++            FreeMibTable(table);
+         }
+         WlanFreeMemory(interfaces);
+     }
+-    WlanRegisterNotification(m_wlan, WLAN_NOTIFICATION_SOURCE_ACM, TRUE,
+-                             WlanNotificationCallback, m_hwnd, nullptr,
+-                             nullptr);
++    const WifiAdapter* selected = nullptr;
++    for (const auto& adapter : m_wifiAdapters) {
++        if (m_wifiHasChoice && adapter.guid == m_wifiChosen) {
++            selected = &adapter;
++        }
++    }
++    for (const auto& adapter : m_wifiAdapters) {
++        if (!selected && adapter.connected) {
++            selected = &adapter;
++        }
++    }
++    if (!selected && !m_wifiAdapters.empty()) {
++        selected = &m_wifiAdapters.front();
++    }
++    m_hasWifi = selected != nullptr;
++    if (selected) {
++        m_wifiInterface = selected->guid;
++    }
++    // Another adapter: its own networks, and a join under way on the other
++    // one goes on unwatched.
++    if (m_wifiInterface != before) {
++        m_networks.clear();
++        m_connecting = false;
++        m_connectingProfile.clear();
++        m_wifiStatus.clear();
++    }
++    IslandLog(L"Wi-Fi adapters: %u, using \"%s\"",
++              (unsigned)m_wifiAdapters.size(),
++              selected ? selected->name.c_str() : L"");
++}
++
++// The Wi-Fi list's title (where DrawHeader writes it).
++D2D1_RECT_F ControlPanel::WifiTitle() const {
++    return {ShowsBack() ? m_back.right : m_back.left, m_back.top,
++            m_wifiRadio >= 0 ? m_toggle.left - std::round(8 * m_scale)
++                             : (float)m_size.cx - m_back.left,
++            m_back.bottom};
+ }
+ 
+ void ControlPanel::StopWifi() {
+@@ -111908,6 +111998,7 @@ void ControlPanel::StopWifi() {
+     WlanCloseHandle(m_wlan, nullptr);
+     m_wlan = nullptr;
+     m_hasWifi = false;
++    m_wifiAdapters.clear();
+     // Joins' ends still queued (each one allocated by the callback).
+     MSG msg;
+     while (m_hwnd && PeekMessage(&msg, m_hwnd, WM_APP_WLAN_CONNECTION,
+@@ -113054,6 +113145,10 @@ void ControlPanel::SetView(View view) {
+     if (view != m_view) {
+         m_forgetProfile.clear();
+     }
++    // (The adapters read again each time the list opens.)
++    if (view == View::Wifi && m_view != View::Wifi) {
++        RefreshWifiAdapters();
++    }
+     // (The hotspot's password isn't kept once its page is left.)
+     if (m_view == View::Hotspot && view != View::Hotspot) {
+         m_hotspotName.clear();
+@@ -119078,6 +119173,10 @@ ControlPanel::Hit ControlPanel::HitTest(POINT pt) const {
+             PointInRect(pt, m_toggle)) {
+             return {wifi ? Part::WifiToggle : Part::BluetoothToggle};
+         }
++        if (wifi && m_wifiAdapters.size() > 1 &&
++            PointInRect(pt, WifiTitle())) {
++            return {Part::WifiAdapter};
++        }
+         for (size_t i = 0; i < m_rows.size(); i++) {
+             if (!PointInRect(pt, m_rows[i])) {
+                 continue;
+@@ -120286,7 +120385,23 @@ void ControlPanel::DrawHeader(ID2D1RenderTarget* target,
+ void ControlPanel::DrawWifi(ID2D1RenderTarget* target,
+                             ID2D1SolidColorBrush* brush) {
+     const float s = m_scale;
+-    DrawHeader(target, brush, L"Wi-Fi", m_wifiRadio);
++    // With several adapters, the title says which one and switches it.
++    std::wstring title = L"Wi-Fi";
++    if (m_wifiAdapters.size() > 1) {
++        const D2D1_RECT_F rect = WifiTitle();
++        if (const float lit = Hover(rect, m_hover.part == Part::WifiAdapter);
++            lit > 0.01f) {
++            const float radius = std::round(10 * s);
++            brush->SetColor(Fg(0.14f * lit));
++            GlassFill(target, {rect, radius, radius}, brush);
++        }
++        for (const auto& adapter : m_wifiAdapters) {
++            if (adapter.guid == m_wifiInterface) {
++                title += L" · " + adapter.name;
++            }
++        }
++    }
++    DrawHeader(target, brush, title.c_str(), m_wifiRadio);
+     const float icon = std::round(36 * s);
+     // The network cable: connected (and its speed) or not.
+     if (m_wiredRow.bottom > m_wiredRow.top) {
+@@ -128073,6 +128188,23 @@ bool ControlPanel::OnMouseUp(POINT pt) {
+             }
+             Layout();
+             return true;
++        case Part::WifiAdapter: {
++            // The next adapter, kept for this session, and its networks.
++            size_t next = 0;
++            for (size_t i = 0; i < m_wifiAdapters.size(); i++) {
++                if (m_wifiAdapters[i].guid == m_wifiInterface) {
++                    next = (i + 1) % m_wifiAdapters.size();
++                }
++            }
++            if (next < m_wifiAdapters.size()) {
++                m_wifiChosen = m_wifiAdapters[next].guid;
++                m_wifiHasChoice = true;
++                RefreshWifiAdapters();
++                UpdateWifi(true);
++            }
++            Layout();
++            return true;
++        }
+         case Part::BluetoothToggle:
+             m_bluetoothRadio = m_bluetoothRadio == 1 ? 0 : 1;
+             SwitchRadio(1, m_bluetoothRadio == 1);
+@@ -129608,12 +129740,22 @@ bool ControlPanel::OnAppMessage(UINT msg, WPARAM wParam, LPARAM lParam) {
+         const std::unique_ptr<WlanConnectionEvent> event(
+             (WlanConnectionEvent*)lParam);
+         OnWifiJoinEnded(*event);
++    } else if (msg == WM_APP_WLAN &&
++               (wParam == wlan_notification_acm_interface_arrival ||
++                wParam == wlan_notification_acm_interface_removal)) {
++        // An adapter plugged in or removed.
++        RefreshWifiAdapters();
+     } else if (msg != WM_APP_WLAN ||
+                (wParam != wlan_notification_acm_scan_complete &&
+                 wParam != wlan_notification_acm_disconnected)) {
+         return false;
+     }
+-    if (m_view == View::Wifi) {
++    // (Another adapter's scan or disconnection leaves the list as it is.)
++    const bool other = msg == WM_APP_WLAN &&
++                       (wParam == wlan_notification_acm_scan_complete ||
++                        wParam == wlan_notification_acm_disconnected) &&
++                       lParam != GuidKey(m_wifiInterface);
++    if (m_view == View::Wifi && !other) {
+         UpdateWifi();
+     }
+     if (g_island) {
+@@ -129633,13 +129775,15 @@ void ControlPanel::OnWifiJoinEnded(const WlanConnectionEvent& event) {
+     if (auto it = std::find(m_createdProfiles.begin(), m_createdProfiles.end(),
+                             event.profile);
+         it != m_createdProfiles.end()) {
++        // (On the adapter it was made for, also one switched away from.)
+         if (!worked && m_wlan) {
+-            WlanDeleteProfile(m_wlan, &m_wifiInterface, event.profile.c_str(),
++            WlanDeleteProfile(m_wlan, &event.iface, event.profile.c_str(),
+                               nullptr);
+         }
+         m_createdProfiles.erase(it);
+     }
+-    if (!m_connecting || event.profile != m_connectingProfile) {
++    if (event.iface != m_wifiInterface || !m_connecting ||
++        event.profile != m_connectingProfile) {
+         return;
+     }
+     m_connecting = false;

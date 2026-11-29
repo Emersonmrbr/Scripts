@@ -1,0 +1,125 @@
+diff --git a/mac-island-dock.wh.cpp b/mac-island-dock.wh.cpp
+index 5b355f2..d22603a 100644
+--- a/mac-island-dock.wh.cpp
++++ b/mac-island-dock.wh.cpp
+@@ -73214,13 +73214,15 @@ class ControlPanel : public Panel {
+     };
+     std::vector<RowButton> m_rowButtons;
+     bool RowButtonShown(const RowButton& button, bool overRow) const;
+-    // The network cable (on the Wi-Fi view, above the networks).
++    // The network cables (on the Wi-Fi view, above the networks), one per
++    // physical Ethernet adapter, in the order the system lists them.
+     struct WiredState {
+-        bool present = false;
++        std::wstring name;
+         bool connected = false;
+         ULONG64 speed = 0;
+-    } m_wired;
+-    D2D1_RECT_F m_wiredRow{};
++    };
++    std::vector<WiredState> m_wired;
++    std::vector<D2D1_RECT_F> m_wiredRow;
+     // The radios: on (1), off (0), kRadioUnknown or kRadioMissing.
+     int m_wifiRadio = kRadioUnknown;
+     int m_bluetoothRadio = kRadioUnknown;
+@@ -112861,8 +112863,8 @@ void ControlPanel::Update() {
+     } else if (m_view == View::Mixer) {
+         UpdateApps();
+     } else if (m_view == View::Wifi) {
+-        // The network cable: a physical Ethernet adapter, and its link.
+-        m_wired = {};
++        // The network cables: each physical Ethernet adapter, and its link.
++        m_wired.clear();
+         PMIB_IF_TABLE2 table = nullptr;
+         if (GetIfTable2(&table) == NO_ERROR && table) {
+             for (ULONG i = 0; i < table->NumEntries; i++) {
+@@ -112872,13 +112874,14 @@ void ControlPanel::Update() {
+                     row.Type != IF_TYPE_ETHERNET_CSMACD) {
+                     continue;
+                 }
+-                m_wired.present = true;
++                WiredState wired;
++                wired.name = row.Alias[0] ? row.Alias : row.Description;
+                 if (row.OperStatus == IfOperStatusUp &&
+                     row.MediaConnectState == MediaConnectStateConnected) {
+-                    m_wired.connected = true;
+-                    m_wired.speed =
+-                        std::max(m_wired.speed, row.ReceiveLinkSpeed);
++                    wired.connected = true;
++                    wired.speed = row.ReceiveLinkSpeed;
+                 }
++                m_wired.push_back(std::move(wired));
+             }
+             FreeMibTable(table);
+         }
+@@ -113204,15 +113207,18 @@ void ControlPanel::Layout() {
+                         toggleHeight};
+         y += header;
+         m_rowButtons.clear();
+-        m_wiredRow = {};
++        m_wiredRow.clear();
+         if (m_view == View::Wifi || m_view == View::Bluetooth) {
+             const size_t count = m_view == View::Wifi
+                                      ? m_networks.size()
+                                      : m_bluetoothDevices.size();
+             const float row = std::round(kRowHeight * s);
+-            if (m_view == View::Wifi && m_wired.present) {
+-                m_wiredRow = {padding, y, width - padding, y + row};
+-                y += row + std::round(4 * s);
++            if (m_view == View::Wifi && !m_wired.empty()) {
++                for (size_t i = 0; i < m_wired.size(); i++) {
++                    m_wiredRow.push_back({padding, y, width - padding, y + row});
++                    y += row;
++                }
++                y += std::round(4 * s);
+             }
+             for (size_t i = 0; i < count; i++) {
+                 m_rows.push_back({padding, y, width - padding, y + row});
+@@ -120403,25 +120409,29 @@ void ControlPanel::DrawWifi(ID2D1RenderTarget* target,
+     }
+     DrawHeader(target, brush, title.c_str(), m_wifiRadio);
+     const float icon = std::round(36 * s);
+-    // The network cable: connected (and its speed) or not.
+-    if (m_wiredRow.bottom > m_wiredRow.top) {
+-        const D2D1_RECT_F& row = m_wiredRow;
+-        if (m_wired.connected) {
++    // The network cables: connected (and the speed) or not. One cable keeps
++    // the 3.4.0 text; with more, each row shows the adapter's name.
++    for (size_t c = 0; c < m_wired.size() && c < m_wiredRow.size(); c++) {
++        const WiredState& wired = m_wired[c];
++        const D2D1_RECT_F& row = m_wiredRow[c];
++        if (wired.connected) {
+             const float radius = std::round(10 * s);
+             brush->SetColor(Fg(0.08f));
+             GlassFill(target, {row, radius, radius}, brush);
+         }
+         const WCHAR glyph = 0xE839;
+-        brush->SetColor(m_wired.connected ? Accent(1) : Fg(0.6f));
++        brush->SetColor(wired.connected ? Accent(1) : Fg(0.6f));
+         DrawGlyph(target, &glyph, 1, m_iconFormat.get(),
+                   {row.left, row.top, row.left + icon, row.bottom},
+                   brush);
+-        std::wstring text = Tr(L"Network cable", L"Cabo de rede");
+-        if (!m_wired.connected) {
++        std::wstring text = m_wired.size() > 1
++                                ? wired.name
++                                : Tr(L"Network cable", L"Cabo de rede");
++        if (!wired.connected) {
+             text += L" \u00B7 ";
+             text += Tr(L"not connected", L"desconectado");
+-        } else if (m_wired.speed) {
+-            const double megabits = m_wired.speed / 1e6;
++        } else if (wired.speed) {
++            const double megabits = wired.speed / 1e6;
+             WCHAR speed[32];
+             if (megabits >= 1000) {
+                 swprintf_s(speed, L" \u00B7 %g Gbps", megabits / 1000);
+@@ -120431,7 +120441,7 @@ void ControlPanel::DrawWifi(ID2D1RenderTarget* target,
+             text += std::wstring(L" \u00B7 ") +
+                     Tr(L"Connected", L"Conectado") + speed;
+         }
+-        brush->SetColor(Fg(m_wired.connected ? 0.95f : 0.6f));
++        brush->SetColor(Fg(wired.connected ? 0.95f : 0.6f));
+         target->DrawText(text.c_str(), (UINT32)text.size(),
+                          m_subtitleFormat.get(),
+                          {row.left + icon, row.top, row.right, row.bottom},

@@ -41,3 +41,8 @@
 
 - Sem a USB e com só um cabo: bubble idêntico à 3.4.0 (SC-006); comparar com captura de tela da
   3.4.0.
+
+## Resultados (2026-11-29)
+
+- Etapa 1: cenários 1–10c ok (T017).
+- Etapa 2: cenários 1–2 ok; só aparecem 2 placas Wi-Fi e 3 cabos físicos, nenhum adaptador virtual (T024, SC-005).
