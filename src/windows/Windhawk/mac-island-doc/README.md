@@ -25,6 +25,6 @@ compiles, keep its diff in `patches/` for the upstream issue (plan B).
 | --- | --- | --- | --- |
 | Base 3.4.0 | 163,752 | 9,133,191 | pending (T002) |
 | Stage 1: Wi-Fi adapters | 163,893 (+141) | 9,138,971 (+5,780) | yes (T016) |
-| Stage 2: cables | 163,903 (+10) | 9,139,542 (+571) | pending (T023) |
+| Stage 2: cables | 163,903 (+10) | 9,139,542 (+571) | yes (T023) |
 
 Keep the upstream brace style: reformatting the file (e.g. format-on-save) adds ~71 KB.

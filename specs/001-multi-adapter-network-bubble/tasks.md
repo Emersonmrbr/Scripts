@@ -87,7 +87,7 @@ atuam na placa selecionada.
 - [X] T020 [US2] Preencher um item por linha física no loop de `GetIfTable2` da atualização da view Wi-Fi, mantendo o filtro atual, em src/windows/Windhawk/mac-island-doc/mod.wh.cpp ([data-model.md](data-model.md) `WiredState.name` (alias; descrição se vazio), `WiredState.connected`, `WiredState.speed`; FR-007, FR-008)
 - [X] T021 [US2] Reservar uma linha por item no layout (antes das redes) em src/windows/Windhawk/mac-island-doc/mod.wh.cpp (R6)
 - [X] T022 [US2] Desenhar as linhas em `ControlPanel::DrawWifi()` em loop: um item → "Network cable"/"Cabo de rede"; dois ou mais → nome com "…"; ordem de enumeração do sistema; velocidade no formato atual `%g Gbps`/`%g Mbps` em src/windows/Windhawk/mac-island-doc/mod.wh.cpp ([contracts/ui-wifi-bubble.md](contracts/ui-wifi-bubble.md) Linhas de cabo; FR-007a, FR-007b, FR-007c, FR-009)
-- [ ] T023 [US2] Compilar no Windhawk 1.7.3, anotar o tamanho em `src/windows/Windhawk/mac-island-doc/README.md` (plano B se estourar) e executar [quickstart.md](quickstart.md) Etapa 2 cenário 1 (SC-001, SC-004)
+- [X] T023 [US2] Compilar no Windhawk 1.7.3, anotar o tamanho em `src/windows/Windhawk/mac-island-doc/README.md` (plano B se estourar) e executar [quickstart.md](quickstart.md) Etapa 2 cenário 1 (SC-001, SC-004)
 
 **Checkpoint**: US2 entregue; commit isolado "cabos" (FR-011).
 
