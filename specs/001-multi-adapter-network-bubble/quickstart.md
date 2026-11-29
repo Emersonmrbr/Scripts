@@ -46,3 +46,4 @@
 
 - Etapa 1: cenários 1–10c ok (T017).
 - Etapa 2: cenários 1–2 ok; só aparecem 2 placas Wi-Fi e 3 cabos físicos, nenhum adaptador virtual (T024, SC-005).
+- Regressão (T018/T025): aceita pelo dono com só o cabo onboard ligado; sem a TP-Link o título é só "Wi-Fi", como na 3.4.0; o dock e o adaptador Apple seguem presentes (sem link), então a tela não é idêntica à da 3.4.0 (`baseline/3.4.0-wifi-one-cable.png` x `baseline/fork-onboard-cable.png`). A linha única "Network cable" (FR-009, um só adaptador Ethernet) não foi vista na tela.

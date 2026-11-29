@@ -28,7 +28,7 @@ orientação).
 
 - [X] T001 Medir e anotar a linha de base de `src/windows/Windhawk/mac-island-doc/mod.wh.cpp` (linhas, bytes, `@version 3.4.0`) num novo `src/windows/Windhawk/mac-island-doc/README.md`, seção "Footprint" (R7)
 - [X] T002 Compilar o MOD sem alterações no Windhawk 1.7.3 e registrar o resultado em `src/windows/Windhawk/mac-island-doc/README.md` (confirma que a base compila antes de qualquer acréscimo, SC-001)
-- [ ] T003 [P] Capturar telas de referência do bubble Wi-Fi / network da 3.4.0 (sem a USB e com um cabo) e guardar em `src/windows/Windhawk/mac-island-doc/baseline/` para a regressão de SC-006
+- [X] T003 [P] Capturar telas de referência do bubble Wi-Fi / network da 3.4.0 (sem a USB e com um cabo) e guardar em `src/windows/Windhawk/mac-island-doc/baseline/` para a regressão de SC-006
 
 ---
 
@@ -73,7 +73,7 @@ atuam na placa selecionada.
 
 **Independent Test**: [quickstart.md](quickstart.md) Regressão.
 
-- [ ] T018 [US4] Com só a AX201 e um cabo, comparar o bubble com as telas de `src/windows/Windhawk/mac-island-doc/baseline/` e registrar em `specs/001-multi-adapter-network-bubble/quickstart.md` (SC-006, FR-009)
+- [X] T018 [US4] Com só a AX201 e um cabo, comparar o bubble com as telas de `src/windows/Windhawk/mac-island-doc/baseline/` e registrar em `specs/001-multi-adapter-network-bubble/quickstart.md` (SC-006, FR-009)
 
 ---
 
@@ -105,7 +105,7 @@ atuam na placa selecionada.
 
 ## Phase 7: Polish & Cross-Cutting
 
-- [ ] T025 Repetir a regressão de T018 com a etapa 2 aplicada e registrar em `specs/001-multi-adapter-network-bubble/quickstart.md` (SC-006)
+- [X] T025 Repetir a regressão de T018 com a etapa 2 aplicada e registrar em `specs/001-multi-adapter-network-bubble/quickstart.md` (SC-006)
 - [X] T026 [P] Completar `src/windows/Windhawk/mac-island-doc/README.md`: propósito do fork, base 3.4.0, como compilar/testar no Windhawk, tamanho por etapa, link para o spec (Princípio I)
 - [X] T027 [P] Preparar o diff upstream por etapa (Wi-Fi e cabos separados) em `src/windows/Windhawk/mac-island-doc/patches/` para anexar à issue em `ramensoftware/windhawk-mods`
 - [X] T028 Revisar comentários e identificadores novos em en-US e textos via `Tr()` em src/windows/Windhawk/mac-island-doc/mod.wh.cpp (Princípio VII)
