@@ -1,20 +1,40 @@
 function Stop-RemoteApp {
+  <#
+  .SYNOPSIS
+    Para um aplicativo remoto (AnyDesk ou TeamViewer) via serviço do Windows.
+  .DESCRIPTION
+    1. Solicita elevação/UAC para parar o serviço do aplicativo remoto
+    2. Verifica se o serviço foi parado corretamente
+    Sem -App, para os dois. Serviços não instalados são ignorados.
+  .EXAMPLE
+    Stop-RemoteApp   # para AnyDesk e TeamViewer
+  .EXAMPLE
+    Stop-RemoteApp -App AnyDesk
+  .EXAMPLE
+    Stop-RemoteApp -App AnyDesk, TeamViewer
+  #>
   param(
     [ValidateSet('AnyDesk', 'TeamViewer')]
     [string[]]$App = @('AnyDesk', 'TeamViewer')
   )
+  $installed = @(Get-Service -Name $App -ErrorAction SilentlyContinue).Name
+  $missing = $App | Where-Object { $_ -notin $installed }
+  if ($missing) {
+    Write-Status -Message "Not installed, skipped: $($missing -join ', ')." -Type "WARNING"
+  }
+  if (-not $installed) { return }
   try {
     Start-Process pwsh -Verb RunAs -WindowStyle Hidden -Wait `
-      -ArgumentList '-NoProfile', '-Command', "Stop-Service -Name $($App -join ',') -Force -ErrorAction Stop"
+      -ArgumentList '-NoProfile', '-Command', "Stop-Service -Name $($installed -join ',') -Force -ErrorAction Stop"
   }
   catch {
     Write-Status -Message "UAC declined or elevation failed: $($_.Exception.Message)" -Type "ERROR"; return
   }
-  $running = Get-Service -Name $App | Where-Object Status -ne 'Stopped'
+  $running = Get-Service -Name $installed | Where-Object Status -ne 'Stopped'
   if ($running) {
     Write-Status -Message "Still running: $($running.Name -join ', ')." -Type "ERROR"
   }
   else {
-    Write-Status -Message "$($App -join ' and ') turned off." -Type "INFO"
+    Write-Status -Message "$($installed -join ' and ') turned off." -Type "OK"
   }
 }

@@ -1,9 +1,23 @@
 function Start-RemoteApp {
+  <#
+  .SYNOPSIS
+    Inicia um aplicativo remoto (AnyDesk ou TeamViewer) via serviço do Windows.
+  .DESCRIPTION
+    1. Solicita elevação/UAC para iniciar o serviço do aplicativo remoto
+    2. Verifica se o serviço foi iniciado corretamente
+  .EXAMPLE
+    Start-RemoteApp -App AnyDesk
+  .EXAMPLE
+    Start-RemoteApp -App TeamViewer
+  #>
   param(
     [Parameter(Mandatory)]
     [ValidateSet('AnyDesk', 'TeamViewer')]
     [string]$App
   )
+  if (-not (Get-Service -Name $App -ErrorAction SilentlyContinue)) {
+    Write-Status -Message "$App service is not installed." -Type "ERROR"; return
+  }
   try {
     Start-Process pwsh -Verb RunAs -WindowStyle Hidden -Wait `
       -ArgumentList '-NoProfile', '-Command', "Start-Service -Name $App -ErrorAction Stop"
@@ -12,7 +26,7 @@ function Start-RemoteApp {
     Write-Status -Message "UAC declined or elevation failed: $($_.Exception.Message)" -Type "ERROR"; return
   }
   if ((Get-Service -Name $App).Status -eq 'Running') {
-    Write-Status -Message "$App turned on." -Type "INFO"
+    Write-Status -Message "$App turned on." -Type "OK"
   }
   else {
     Write-Status -Message "$App did not start." -Type "ERROR"
