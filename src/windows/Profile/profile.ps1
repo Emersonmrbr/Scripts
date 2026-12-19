@@ -14,6 +14,7 @@ $ProfileFunctionsPath = 'D:\Repos\scripts\src\windows\Profile'
 . (Join-Path $ProfileFunctionsPath 'Start-RemoteApp.ps1')
 . (Join-Path $ProfileFunctionsPath 'Stop-RemoteApp.ps1')
 . (Join-Path $ProfileFunctionsPath 'Optimize-DockerDisk.ps1')
+. (Join-Path $ProfileFunctionsPath 'rustdesk-server.ps1')
 
 # Check if GitHub is reachable and fetch available Oh My Posh themes
 if (Test-Connection "api.github.com" -Count 1 -Quiet) {

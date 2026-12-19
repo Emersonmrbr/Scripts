@@ -15,7 +15,8 @@ function Help {
     [switch]$clearPc,
     [switch]$startremoteapp,
     [switch]$stopremoteapp,
-    [switch]$optimizedockerdisk
+    [switch]$optimizedockerdisk,
+    [switch]$rustdeskserver
   )
 
   if ($upall) {
@@ -49,6 +50,9 @@ function Help {
   elseif ($optimizedockerdisk) {
     Write-Status -Message "Optimize-DockerDisk - Optimizes the Docker disk usage." -Type "INFO"
   }
+  elseif ($rustdeskserver) {
+    Write-Status -Message "rustdesk-server on | off | status - Turns the RustDesk server on Azure on/off or shows its state and cost." -Type "INFO"
+  }
   else {
     Write-Status -Message "upall - Updates all system components including winget packages, Microsoft Store apps, and Windows updates." -Type "INFO"
     Write-Status -Message "vmohdd - Compacts the virtual hard disks (VHDs) of all turned-off Hyper-V VMs." -Type "INFO"
@@ -60,6 +64,7 @@ function Help {
     Write-Status -Message "Start-RemoteApp - Starts a remote application session." -Type "INFO"
     Write-Status -Message "Stop-RemoteApp - Stops a remote application session." -Type "INFO"
     Write-Status -Message "Optimize-DockerDisk - Optimizes the Docker disk usage." -Type "INFO"
+    Write-Status -Message "rustdesk-server - Turns the RustDesk server on Azure on/off or shows its state and cost." -Type "INFO"
     Write-Status -Message "help - Displays this help information." -Type "INFO"
   }
 }
